@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Gamerverse · Gaming Social Hub</title>
+  <meta name="description" content="Connect with gamers, find teammates, share posts, and join communities.">
+  <meta name="theme-color" content="#1d9bf0">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-messaging-compat.js"></script>
+
+  <!-- Tailwind (utility only) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+  <!-- Custom styles (dark/light theme) -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap');
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body { margin: 0; padding: 0; transition: background 0.2s, color 0.2s; }
+    .app-container { max-width: 600px; margin: 0 auto; min-height: 100vh; }
+
+    /* Default dark theme */
+    body {
+      background: #000;
+      color: #e7e9ea;
+    }
+    .x-header {
+      background: #000;
+      border-bottom: 1px solid #2f3336;
+    }
+    .post-card {
+      background: #16181c;
+      border-bottom: 1px solid #2f3336;
+    }
+    .x-input {
+      background: #000;
+      border: 1px solid #3d4144;
+      color: #e7e9ea;
+    }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid #536471;
+      color: #e7e9ea;
+    }
+    .bottom-nav {
+      background: #000;
+      border-top: 1px solid #2f3336;
+    }
+    .nav-item { color: #71767b; }
+    .nav-item.active { color: #1d9bf0; }
+    .composer-placeholder {
+      background: transparent;
+      border-bottom: 1px solid #2f3336;
+    }
+    .composer-input { color: #71767b; }
+    .detail-header { background: #000; border-bottom: 1px solid #2f3336; }
+    .glass-card { background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); }
+
+    /* Light theme overrides */
+    body.light-theme {
+      background: #ffffff;
+      color: #0f1419;
+    }
+    body.light-theme .x-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    body.light-theme .post-card {
+      background: #f9f9f9;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    body.light-theme .x-input {
+      background: #ffffff;
+      border: 1px solid #cfd9de;
+      color: #0f1419;
+    }
+    body.light-theme .btn-secondary {
+      border: 1px solid #cfd9de;
+      color: #0f1419;
+    }
+    body.light-theme .bottom-nav {
+      background: #ffffff;
+      border-top: 1px solid #e5e5e5;
+    }
+    body.light-theme .composer-placeholder {
+      border-bottom: 1px solid #e5e5e5;
+    }
+    body.light-theme .detail-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    body.light-theme .glass-card {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #e5e5e5;
+    }
+
+    /* Shared component styles */
+    .x-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; position: sticky; top: 0; z-index: 20;
+    }
+    .x-header h1 { font-size: 20px; font-weight: 700; }
+    .profile-btn { width: 32px; height: 32px; border-radius: 9999px; overflow: hidden; border: 1px solid #333639; cursor: pointer; }
+
+    .stories-row {
+      display: flex; gap: 16px; overflow-x: auto; padding: 12px 16px;
+      border-bottom: 1px solid #2f3336; scrollbar-width: none;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+    .story-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px;
+    }
+    .story-avatar {
+      width: 56px; height: 56px; border-radius: 9999px; background: #1d9bf0;
+      display: flex; align-items: center; justify-content: center; color: white; font-size: 24px;
+      border: 2px solid #1d9bf0;
+    }
+    .story-name { font-size: 12px; color: #71767b; }
+
+    .composer-placeholder {
+      display: flex; gap: 12px; padding: 12px 16px; cursor: pointer;
+    }
+    .composer-avatar { width: 40px; height: 40px; border-radius: 9999px; background: #1d9bf0; flex-shrink: 0; }
+    .composer-input { flex: 1; background: transparent; border: none; font-size: 16px; padding: 10px 0; }
+
+    .post-card {
+      display: flex; gap: 12px; padding: 12px 16px;
+      transition: background 0.2s;
+    }
+    .post-card:hover { background: #080808; }
+    .post-avatar { width: 40px; height: 40px; border-radius: 9999px; background: #1d9bf0; flex-shrink: 0; }
+    .post-content { flex: 1; }
+    .post-header { display: flex; gap: 4px; align-items: baseline; margin-bottom: 4px; }
+    .post-name { font-weight: 700; }
+    .post-time { color: #71767b; font-size: 14px; }
+    .post-body { margin-bottom: 8px; white-space: pre-wrap; }
+    .post-media img, .post-media iframe {
+      border-radius: 16px; max-height: 300px; width: 100%; object-fit: cover;
+      border: 1px solid #2f3336;
+    }
+    .post-actions {
+      display: flex; gap: 40px; margin-top: 12px; color: #71767b;
+    }
+    .action-btn {
+      display: flex; align-items: center; gap: 6px; font-size: 14px;
+      background: transparent; border: none; color: inherit; cursor: pointer;
+    }
+    .action-btn i { font-size: 18px; }
+    .action-btn.liked { color: #f91880; }
+
+    .bottom-nav {
+      display: flex; justify-content: space-around; padding: 10px 16px;
+      position: sticky; bottom: 0; z-index: 20;
+    }
+    .nav-item { background: none; border: none; font-size: 20px; cursor: pointer; }
+
+    .detail-header {
+      display: flex; align-items: center; gap: 20px; padding: 12px 16px;
+    }
+    .back-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: inherit; }
+
+    .btn-primary {
+      background: #1d9bf0; border: none; border-radius: 9999px; padding: 8px 16px;
+      font-weight: 700; color: white; cursor: pointer;
+    }
+    .x-input {
+      border-radius: 9999px; padding: 10px 16px; width: 100%;
+    }
+    .x-input:focus { outline: none; border-color: #1d9bf0; }
+
+    .spinner {
+      border: 3px solid #2f3336; border-top: 3px solid #1d9bf0; border-radius: 50%;
+      width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-container" id="app"></div>
+
+  <!-- Sound effects -->
+  <audio id="likeSound" preload="auto">
+    <source src="https://www.soundjay.com/button/beep-07.wav" type="audio/wav">
+    <source src="https://www.soundjay.com/button/beep-07.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="notificationSound" preload="auto">
+    <source src="https://www.soundjay.com/button/button-4.wav" type="audio/wav">
+    <source src="https://www.soundjay.com/button/button-4.mp3" type="audio/mpeg">
+  </audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
